@@ -141,7 +141,7 @@ describe("Gmail API inbox (mocked HTTP)", () => {
     const raw = b64url(Buffer.from("From: Neha <neha@example.com>\r\nTo: events.team+EV-01.G001@gmail.com\r\nSubject: Re: [EV-01] You're Invited\r\nMessage-ID: <abc@mail.example.com>\r\nContent-Type: text/plain\r\n\r\nYes, I'll be there."));
     const f = vi.fn(async (url: string, _init?: { body?: string }) => {
       if (url.includes("oauth2")) return tokenOk();
-      if (url.includes("messages?q=")) return json({ messages: [{ id: "a" }, { id: "b" }, { id: "c" }] });
+      if (url.includes("messages?labelIds=")) return json({ messages: [{ id: "a" }, { id: "b" }, { id: "c" }] });
       if (url.includes("messages/a?format=metadata")) return json(hdr("Neha <neha@example.com>", "events.team+EV-01.G001@gmail.com", "Re: [EV-01] You're Invited"));
       if (url.includes("messages/b?format=metadata")) return json(hdr("shop@news.com", "events.team@gmail.com", "Big sale"));
       if (url.includes("messages/c?format=metadata")) return json(hdr("events.team@gmail.com", "events.team@gmail.com", "[EV-01] You're Invited"));

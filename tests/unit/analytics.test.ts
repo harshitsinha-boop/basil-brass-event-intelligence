@@ -105,6 +105,13 @@ describe("inbound email parsing (Gmail)", () => {
     const t = "Yes, I'll be there with my wife.\n\nOn Mon, 1 Dec 2026 at 10:00, Basil & Brass <x@y.com> wrote:\n> Will you be attending?\n> Are you bringing anyone?";
     expect(stripQuotedReply(t)).toBe("Yes, I'll be there with my wife.");
   });
+  it("strips Gmail's wrapped attribution line with a narrow no-break space", () => {
+    const t = "Maybe, I'll let you know.\n\n\n\nOn Tue, Dec 1, 2026 at 3:44\u202fPM Basil & Brass <harshit_sinha@pg27.mesaschool.co>\nwrote:\n\n> Dear Harshit, we would be delighted to host you.\n> 1. Will you be attending?";
+    expect(stripQuotedReply(t)).toBe("Maybe, I'll let you know.");
+    expect(stripQuotedReply("Yes!\n\n-----Original Message-----\nFrom: a@b.com")).toBe("Yes!");
+    expect(stripQuotedReply("Yes!\nFrom: Basil <x@y.com>\nSent: Monday\nTo: me")).toBe("Yes!");
+    expect(stripQuotedReply("I will be on holiday but happy to come.")).toBe("I will be on holiday but happy to come.");
+  });
   it("compares secrets in constant time", () => {
     expect(safeEqual("abc", "abc")).toBe(true);
     expect(safeEqual("abc", "abd")).toBe(false);

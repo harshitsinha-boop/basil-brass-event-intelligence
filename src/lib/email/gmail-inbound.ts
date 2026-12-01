@@ -31,7 +31,7 @@ const addrs = (v: string) => (v.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z
 export async function openInbox(): Promise<InboxHandle> {
   const cfg = getConfig();
   if (!cfg.gmail.configured) throw new Error("Gmail is not configured");
-  const list = await gmailFetch<{ messages?: { id: string }[] }>("messages?q=" + encodeURIComponent("in:inbox is:unread newer_than:14d") + "&maxResults=100");
+  const list = await gmailFetch<{ messages?: { id: string }[] }>("messages?labelIds=INBOX&labelIds=UNREAD&maxResults=100"); // label listing is immediate; q= search lags new mail
   const emails: InboxHandle["emails"] = [];
   for (const { id } of list.messages ?? []) {
     const meta = await gmailFetch<MsgMeta>(`messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject`);

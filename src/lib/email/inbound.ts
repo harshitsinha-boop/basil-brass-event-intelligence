@@ -19,18 +19,17 @@ export function parseSender(from: string): string {
   return (m ? m[1] : from).trim().toLowerCase();
 }
 
-/** Strips quoted history so only the guest's new words reach the interpreter. */
+/** Strips quoted history so only the guest's new words reach the interpreter. Handles Gmail's wrapped "On … wrote:" line. */
 export function stripQuotedReply(text: string): string {
-  const lines = text.replace(/\r\n/g, "\n").split("\n");
-  const out: string[] = [];
-  for (const line of lines) {
-    if (/^\s*>/.test(line)) continue;
-    if (/^\s*On .{5,200}wrote:\s*$/i.test(line)) break;
-    if (/^\s*-{2,}\s*Original Message\s*-{2,}/i.test(line)) break;
-    if (/^\s*From:\s.+@/i.test(line) && out.length) break;
-    out.push(line);
-  }
-  return out.join("\n").trim();
+  let t = text.replace(/\r\n/g, "\n").replace(/[\u202f\u00a0]/g, " ");
+  const cuts = [
+    t.search(/^[ \t]*On\s[\s\S]{5,400}?\swrote:/m), // Gmail / Apple Mail (may wrap over two lines)
+    t.search(/^[ \t]*-{2,}\s*Original Message\s*-{2,}/im),
+    t.search(/^[ \t]*-{2,}\s*Forwarded message\s*-{2,}/im),
+    t.search(/^[ \t]*From:\s.+@[^\n]+\n(?:[ \t]*(?:Sent|Date|To|Subject):)/im), // Outlook
+  ].filter((i) => i >= 0);
+  if (cuts.length) t = t.slice(0, Math.min(...cuts));
+  return t.split("\n").filter((l) => !/^\s*>/.test(l)).join("\n").trim();
 }
 
 export function htmlToText(html: string): string {

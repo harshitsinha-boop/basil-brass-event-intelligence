@@ -253,7 +253,7 @@ export { buildFinalReport };
 
 
 // ───────────────────────── inbound email (Gmail) ─────────────────────────
-export interface InboxResult { polled: boolean; processed: number; error?: string }
+export interface InboxResult { polled: boolean; processed: number; error?: string; outcomes?: string[]; found?: number }
 export type InboundOutcome = { outcome: string; eventId?: string };
 
 /**
@@ -324,9 +324,9 @@ export async function pollInbox(): Promise<InboxResult> {
     const { openInbox } = await import("../email/gmail-inbound");
     const inbox = await openInbox();
     try {
-      const { done } = await processInboxBatch(inbox.emails);
+      const { done, outcomes } = await processInboxBatch(inbox.emails);
       await inbox.markSeen(done);
-      return { polled: true, processed: done.length };
+      return { polled: true, processed: done.length, found: inbox.emails.length, outcomes: outcomes.map((o) => o.outcome) };
     } finally {
       await inbox.close();
       lastPoll = Date.now();

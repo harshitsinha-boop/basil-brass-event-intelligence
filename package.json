@@ -14,7 +14,8 @@
     "test:e2e": "playwright test",
     "seed:template": "node scripts/make-template.mjs",
     "check:live": "node scripts/check-live.mjs",
-    "gmail:auth": "node scripts/gmail-auth.mjs"
+    "gmail:auth": "node scripts/gmail-auth.mjs",
+    "tick": "node scripts/tick.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
