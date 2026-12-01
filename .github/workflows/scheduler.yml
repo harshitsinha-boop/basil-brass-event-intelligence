@@ -1,0 +1,22 @@
+name: Scheduler tick
+
+# Calls the app's idempotent scheduler endpoint: reads the Gmail inbox, sends due reminders, closes expired RSVP windows.
+# GitHub's minimum schedule interval is 5 minutes (and runs can be delayed). For minute-level accuracy use Vercel Pro
+# cron or an external pinger (e.g. cron-job.org) pointed at the same URL with the same Authorization header.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call /api/cron/tick
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl -s -o out.json -w "%{http_code}" -X POST "$APP_URL/api/cron/tick" -H "Authorization: Bearer $CRON_SECRET" --max-time 55)
+          echo "HTTP $code"; cat out.json; echo
+          test "$code" = "200"
