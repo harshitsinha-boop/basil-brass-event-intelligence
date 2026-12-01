@@ -29,13 +29,14 @@ Upload the supplied workbook: **Events → New event → “Use the supplied sam
 ```bash
 npm run build && npm start     # production build
 npm test                       # 136 unit + integration tests
-npm run test:e2e               # 9 Playwright browser tests (builds the app first)
+npm run test:e2e               # 11 Playwright browser tests (builds the app first)
 ```
 
 ## What's inside
 
 | Screen | Purpose |
 |---|---|
+| **Landing page** (`/`) | Wedding-themed hero (brass and basil, animated RSVP card labelled as sample data) with working routes into the app. Optional background film: set `BACKGROUND_VIDEO_SRC` in `src/components/landing/Hero.tsx` |
 | **Command Centre** | KPIs, active event cards, operational attention list, three charts, Run/Reset demo |
 | **Events → New** | Upload → mode → validate & preview → explicit confirmation. Invalid workbooks never send anything |
 | **Event operations** | Per-event dashboard, RSVP progress, filterable guest table, side panel with response history & timeline, simulated inbox, accelerated clock, communications, final report |

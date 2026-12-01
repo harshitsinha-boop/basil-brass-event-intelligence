@@ -30,3 +30,19 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-
 @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
 .skeleton { background: linear-gradient(90deg, #171717 25%, #202020 37%, #171717 63%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ───────── Landing hero (entrance animations: CSS only, revealed by `forwards` fill) ───────── */
+@keyframes fade-up    { from { opacity: 0; transform: translateY(24px); }  to { opacity: 1; transform: translateY(0); } }
+@keyframes fade-down  { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fade-scale { from { opacity: 0; transform: scale(0.92); }       to { opacity: 1; transform: scale(1); } }
+@keyframes bar-grow   { from { transform: scaleY(0); opacity: 0; }         to { transform: scaleY(1); opacity: 1; } }
+@keyframes drift      { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(40px, -30px, 0) scale(1.12); } }
+.animate-fade-up    { animation: fade-up    0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.animate-fade-down  { animation: fade-down  0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.animate-fade-scale { animation: fade-scale 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.animate-bar-grow   { animation: bar-grow   0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+.animate-drift      { animation: drift 18s ease-in-out infinite alternate; }
+/* Reduced motion must still SHOW the content (elements start at opacity 0 in markup). */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up, .animate-fade-down, .animate-fade-scale, .animate-bar-grow { opacity: 1 !important; transform: none !important; animation: none !important; }
+}

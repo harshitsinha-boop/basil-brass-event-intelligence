@@ -4,13 +4,32 @@ import { workbookBuffer, XLSX_MIME } from "./helpers";
 
 const TEMPLATE = path.join(__dirname, "../fixtures/BasilBrass_Input_Template.xlsx");
 
-test("homepage loads the Command Centre in simulation mode", async ({ page }) => {
+test("landing page shows the wedding hero and routes into the app", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Every guest accounted for.");
+  await expect(page.getByText("Weddings & celebrations · Pune")).toBeVisible();
+  await expect(page.getByText("sample data").first()).toBeVisible(); // demo card is labelled as sample
+  await expect(page.getByRole("link", { name: "Create an event" })).toHaveAttribute("href", "/events/new");
+  await page.getByRole("link", { name: "See it in action" }).click();
   await expect(page).toHaveURL(/command-centre/);
+});
+
+test("Command Centre loads in simulation mode with full navigation", async ({ page }) => {
+  await page.goto("/command-centre");
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   await expect(page.locator("main").getByText("SIMULATION MODE")).toBeVisible();
   await expect(page.getByRole("button", { name: /Run Demo Scenario/ }).first()).toBeVisible();
   for (const name of ["Events", "Guest Intelligence", "Capacity Planner", "Insights", "Activity Log", "Settings"]) await expect(page.getByRole("link", { name }).first()).toBeVisible();
+});
+
+test("landing mobile menu opens, lists working links and closes", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Toggle menu" }).click();
+  await expect(page.getByRole("link", { name: "Insights" }).last()).toBeVisible();
+  await page.getByRole("link", { name: "Events" }).last().click();
+  await expect(page).toHaveURL(/\/events$/);
 });
 
 test("an invalid workbook is rejected with readable errors and cannot be started", async ({ page }) => {
@@ -119,9 +138,9 @@ test("Run Demo Scenario produces a labelled sample event, report, insights and r
 
 test("mobile layout has no horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  for (const url of ["/command-centre", "/events/new", "/settings"]) {
+  for (const url of ["/", "/command-centre", "/events/new", "/settings"]) {
     await page.goto(url);
-    await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
   }

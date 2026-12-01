@@ -14,6 +14,11 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 240_000,
-    env: { BB_DATA_DIR: ".data-e2e", BB_STORE: "memory" },
+    // The suite must be deterministic and key-free: blank every integration so .env.local cannot leak real services into tests.
+    env: {
+      BB_DATA_DIR: ".data-e2e", BB_STORE: "memory",
+      GEMINI_API_KEY: "", GMAIL_USER: "", GMAIL_CLIENT_ID: "", GMAIL_CLIENT_SECRET: "", GMAIL_REFRESH_TOKEN: "",
+      NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_ANON_KEY: "", SUPABASE_SERVICE_ROLE_KEY: "", CRON_SECRET: "",
+    },
   },
 });
