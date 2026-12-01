@@ -17,6 +17,6 @@ jobs:
           APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          code=$(curl -s -o out.json -w "%{http_code}" -X POST "$APP_URL/api/cron/tick" -H "Authorization: Bearer $CRON_SECRET" --max-time 55)
+          code=$(curl -s -o out.json -w "%{http_code}" -X POST "$APP_URL/api/cron/tick" -H "Authorization: Bearer $CRON_SECRET" --max-time 70)
           echo "HTTP $code"; cat out.json; echo
           test "$code" = "200"

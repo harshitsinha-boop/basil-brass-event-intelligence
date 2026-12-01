@@ -23,6 +23,9 @@ export interface InboxHandle {
   close(): Promise<void>;
 }
 
+/** Ids of unread messages already judged irrelevant (newsletters, our own copies). Warm serverless instances reuse this. */
+const irrelevant = new Set<string>();
+
 interface MsgMeta { id: string; payload?: { headers?: { name: string; value: string }[] } }
 const header = (m: MsgMeta, n: string) => m.payload?.headers?.find((h) => h.name.toLowerCase() === n)?.value ?? "";
 const addrs = (v: string) => (v.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) ?? []).map((x) => x.toLowerCase());
@@ -33,15 +36,24 @@ export async function openInbox(): Promise<InboxHandle> {
   if (!cfg.gmail.configured) throw new Error("Gmail is not configured");
   const list = await gmailFetch<{ messages?: { id: string }[] }>("messages?labelIds=INBOX&labelIds=UNREAD&maxResults=100"); // label listing is immediate; q= search lags new mail
   const emails: InboxHandle["emails"] = [];
-  for (const { id } of list.messages ?? []) {
-    const meta = await gmailFetch<MsgMeta>(`messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject`);
-    const from = addrs(header(meta, "from"))[0] ?? header(meta, "from");
-    const head = { from: header(meta, "from"), to: [...addrs(header(meta, "to")), ...addrs(header(meta, "cc"))], subject: header(meta, "subject") };
-    if (from.toLowerCase() === cfg.gmail.user.toLowerCase() && !isBounce(head.from)) continue; // our own copies
-    if (!isRelevant(head)) continue;
-    const full = await gmailFetch<{ raw: string }>(`messages/${id}?format=raw`);
-    const p = await simpleParser(fromB64url(full.raw));
-    emails.push({ uid: id, messageId: p.messageId ?? null, from: head.from, to: head.to, subject: head.subject, text: p.text ?? "", html: typeof p.html === "string" ? p.html : undefined });
+  const ids = (list.messages ?? []).map((m) => m.id).filter((id) => !irrelevant.has(id)); // message headers never change: skip known-irrelevant mail
+  const CONCURRENCY = 10;
+  for (let i = 0; i < ids.length; i += CONCURRENCY) {
+    const batch = await Promise.all(
+      ids.slice(i, i + CONCURRENCY).map(async (id) => {
+        const meta = await gmailFetch<MsgMeta>(`messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Subject`);
+        const from = addrs(header(meta, "from"))[0] ?? header(meta, "from");
+        const head = { from: header(meta, "from"), to: [...addrs(header(meta, "to")), ...addrs(header(meta, "cc"))], subject: header(meta, "subject") };
+        if ((from.toLowerCase() === cfg.gmail.user.toLowerCase() && !isBounce(head.from)) || !isRelevant(head)) {
+          irrelevant.add(id);
+          return null;
+        }
+        const full = await gmailFetch<{ raw: string }>(`messages/${id}?format=raw`);
+        const p = await simpleParser(fromB64url(full.raw));
+        return { uid: id, messageId: p.messageId ?? null, from: head.from, to: head.to, subject: head.subject, text: p.text ?? "", html: typeof p.html === "string" ? p.html : undefined };
+      }),
+    );
+    for (const m of batch) if (m) emails.push(m);
   }
   return {
     emails,
