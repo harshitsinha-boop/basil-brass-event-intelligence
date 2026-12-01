@@ -22,11 +22,22 @@ export function __setDepsOverride(o: Partial<Deps> | null) {
   depsOverride = o;
 }
 
+let heuristicOnly = 0;
+/** Runs `fn` with the deterministic interpreter instead of Gemini (used by the one-click demo for speed and reproducibility). */
+export async function withHeuristicInterpreter<T>(fn: () => Promise<T>): Promise<T> {
+  heuristicOnly++;
+  try {
+    return await fn();
+  } finally {
+    heuristicOnly--;
+  }
+}
+
 export function buildDeps(mode: Mode): Deps {
   const cfg = getConfig();
   return {
     mailer: getMailer(mode),
-    classify: (m, md) => interpretReply(m, md),
+    classify: (m, md) => interpretReply(m, md, heuristicOnly > 0 ? { geminiFn: null } : {}),
     uuid: () => randomUUID(),
     composeClarification: cfg.gemini.configured ? (g, orig, ev) => generateClarificationBody(g.name, ev, orig) : undefined,
     inviteBatchSize: mode === "LIVE" ? 40 : Infinity,
@@ -152,17 +163,20 @@ export const startEventById = (eventId: string) =>
 
 export interface ReplyArgs { guestId?: string; from?: string; message: string; receivedAt?: string; externalId?: string; subject?: string }
 
+/** Core of "apply one reply": lazy catch-up, simulation-clock handling, then the engine. Shared by the API path and the demo runner. */
+export async function replyOnState(s: EventState, deps: Deps, a: ReplyArgs): Promise<ReplyResult> {
+  if (s.status === "RUNNING") await tick(s, deps); // lazy catch-up so jobs due before this reply run first
+  let at: string;
+  if (s.mode === "SIMULATION") {
+    at = a.receivedAt ?? s.clock;
+    if (s.status === "RUNNING" && Date.parse(at) > Date.parse(s.clock)) await advanceTime(s, deps, Math.ceil((Date.parse(at) - Date.parse(s.clock)) / 60000));
+    if (s.status === "RUNNING" && Date.parse(at) > Date.parse(s.clock)) at = s.clock;
+  } else at = a.receivedAt ?? new Date().toISOString();
+  return receiveReply(s, deps, { guestId: a.guestId, from: a.from, subject: a.subject, message: a.message, receivedAt: at, externalId: a.externalId });
+}
+
 export async function submitReply(eventId: string, a: ReplyArgs): Promise<{ result: ReplyResult; state: EventState }> {
-  return withEvent(eventId, async (s, deps) => {
-    if (s.status === "RUNNING") await tick(s, deps); // lazy catch-up so jobs due before this reply run first
-    let at: string;
-    if (s.mode === "SIMULATION") {
-      at = a.receivedAt ?? s.clock;
-      if (s.status === "RUNNING" && Date.parse(at) > Date.parse(s.clock)) await advanceTime(s, deps, Math.ceil((Date.parse(at) - Date.parse(s.clock)) / 60000));
-      if (s.status === "RUNNING" && Date.parse(at) > Date.parse(s.clock)) at = s.clock;
-    } else at = a.receivedAt ?? new Date().toISOString();
-    return receiveReply(s, deps, { guestId: a.guestId, from: a.from, subject: a.subject, message: a.message, receivedAt: at, externalId: a.externalId });
-  });
+  return withEvent(eventId, (s, deps) => replyOnState(s, deps, a));
 }
 
 export const advanceEvent = (eventId: string, minutes: number) => withEvent(eventId, (s, deps) => advanceTime(s, deps, minutes));

@@ -1,7 +1,7 @@
 import { validateRoster, type RawRoster } from "../excel/workbook-validator";
-import { advanceEvent, closeEventById, createEventFromRoster, deleteSampleEvents, getEvent, startEventById, submitReply } from "../services/event-service";
+import { createEventFromRoster, deleteSampleEvents, getEvent, replyOnState, withEvent, withHeuristicInterpreter } from "../services/event-service";
 import { getStore } from "../database/store";
-import { EngineError } from "../engine/workflow";
+import { advanceTime, closeEvent, effectiveNow, EngineError, startEvent } from "../engine/workflow";
 import type { EventState } from "../types";
 
 export const DEMO_EVENT_ID = "EV-DEMO";
@@ -62,7 +62,9 @@ export type DemoStage = "full" | "interactive";
  *  - "full": runs through reminders, clarifications, closure and the final report.
  *  - "interactive": stops at minute 40 with the window still open so a presenter can reply/close live.
  */
-export async function runDemo(stage: DemoStage = "full", startAt = new Date().toISOString()): Promise<EventState> {
+export const runDemo = (stage: DemoStage = "full", startAt = new Date().toISOString()): Promise<EventState> => withHeuristicInterpreter(() => runDemoInner(stage, startAt));
+
+async function runDemoInner(stage: DemoStage, startAt: string): Promise<EventState> {
   const store = await getStore();
   const existing = await store.get(DEMO_EVENT_ID);
   if (existing && !existing.isSample) throw new EngineError(`Event ${DEMO_EVENT_ID} exists and is not sample data; refusing to overwrite it.`, "DEMO_ID_TAKEN", 409);
@@ -70,18 +72,19 @@ export async function runDemo(stage: DemoStage = "full", startAt = new Date().to
   const v = validateRoster(demoRaw());
   if (!v.ok) throw new EngineError("Demo roster failed validation (bug).", "DEMO_INVALID", 500);
   await createEventFromRoster(v, { mode: "SIMULATION", start: false, isSample: true, now: startAt });
-  await startEventById(DEMO_EVENT_ID);
   const t0 = Date.parse(startAt);
   const limit = stage === "interactive" ? 40 : 999;
-  for (const [min, guestId, message] of REPLIES) {
-    if (min > limit) break;
-    await submitReply(DEMO_EVENT_ID, { guestId, message, receivedAt: new Date(t0 + min * 60_000).toISOString() });
-  }
-  if (stage === "full") {
-    await advanceEvent(DEMO_EVENT_ID, 60 - 33).catch(() => undefined); // past the window → closes automatically
-    await closeEventById(DEMO_EVENT_ID); // idempotent safety net
-  } else {
-    await advanceEvent(DEMO_EVENT_ID, Math.max(1, limit - 33)).catch(() => undefined);
-  }
+  // One load, one save: the whole scenario runs through the same engine in a single transaction-sized unit.
+  await withEvent(DEMO_EVENT_ID, async (s, deps) => {
+    await startEvent(s, deps, effectiveNow(s));
+    for (const [min, guestId, message] of REPLIES) {
+      if (min > limit) break;
+      await replyOnState(s, deps, { guestId, message, receivedAt: new Date(t0 + min * 60_000).toISOString() });
+    }
+    if (stage === "full") {
+      await advanceTime(s, deps, 60 - 33).catch(() => undefined); // past the window → closes automatically
+      await closeEvent(s, deps, effectiveNow(s)); // idempotent safety net
+    } else await advanceTime(s, deps, Math.max(1, limit - 33)).catch(() => undefined);
+  });
   return getEvent(DEMO_EVENT_ID);
 }

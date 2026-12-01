@@ -51,7 +51,7 @@ export class GeminiUnavailableError extends Error {}
 const INJECTION_RE = /(ignore (all |any )?(previous|prior|above) (instructions|rules)|system prompt|you are now|disregard .* instructions|act as )/i;
 export const looksLikeInjection = (s: string) => INJECTION_RE.test(s);
 
-async function callGemini(body: unknown, signal?: AbortSignal): Promise<string> {
+async function callGemini(body: object, signal?: AbortSignal): Promise<string> {
   const cfg = getConfig();
   if (!cfg.gemini.configured) throw new GeminiUnavailableError("GEMINI_API_KEY is not configured");
   let model = cfg.gemini.model;
@@ -65,6 +65,10 @@ async function callGemini(body: unknown, signal?: AbortSignal): Promise<string> 
         body: JSON.stringify(body),
         signal: signal ?? AbortSignal.timeout(20000),
       });
+      if (res.status === 400 && (body as { generationConfig?: { thinkingConfig?: unknown } }).generationConfig?.thinkingConfig) {
+        delete (body as { generationConfig: { thinkingConfig?: unknown } }).generationConfig.thinkingConfig; // model does not allow disabling thinking
+        throw new GeminiUnavailableError("Model rejected thinkingConfig; retrying without it");
+      }
       if (res.status === 404 && model !== FALLBACK_GEMINI_MODEL) { model = FALLBACK_GEMINI_MODEL; throw new GeminiUnavailableError("Configured model unavailable; retrying with " + model); }
       if (res.status === 429 || res.status >= 500) throw new GeminiUnavailableError(`Gemini HTTP ${res.status}`);
       if (!res.ok) throw new GeminiUnavailableError(`Gemini HTTP ${res.status}`);
@@ -84,7 +88,7 @@ export async function classifyWithGemini(message: string): Promise<Classificatio
   const raw = await callGemini({
     systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
     contents: [{ role: "user", parts: [{ text: `<guest_message>\n${message.slice(0, 4000)}\n</guest_message>` }] }],
-    generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: RESPONSE_SCHEMA },
+    generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: RESPONSE_SCHEMA, thinkingConfig: { thinkingBudget: 0 } }, // classification needs no reasoning trace: ~2 s instead of ~9 s
   });
   let parsed: unknown;
   try {
@@ -111,14 +115,14 @@ export class ClassifierUnavailable extends Error {}
 export async function interpretReply(
   message: string,
   mode: "LIVE" | "SIMULATION",
-  opts: { geminiFn?: (m: string) => Promise<Classification> } = {},
+  opts: { geminiFn?: ((m: string) => Promise<Classification>) | null } = {},
 ): Promise<ClassifyOutcome> {
   if (OPT_OUT_RE.test(message)) {
     const c = classifyHeuristically(message);
     return { classification: c, source: "opt-out-guard" };
   }
   const cfg = getConfig();
-  const gemini = opts.geminiFn ?? (cfg.gemini.configured ? classifyWithGemini : null);
+  const gemini = opts.geminiFn === null ? null : (opts.geminiFn ?? (cfg.gemini.configured ? classifyWithGemini : null));
   if (gemini) {
     try {
       let c = await gemini(message);
