@@ -1,0 +1,312 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Basil & Brass — launch video</title>
+<style>
+  @font-face { font-family: "InterV"; src: url("../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+  :root { --bg:#0A0E0B; --brass:#D9BE7A; --basil:#4FA374; --fg:#F5F5F0; --mute:#9AA39C; --card:#141916; --line:rgba(255,255,255,.09); --danger:#EF6B5B; --blue:#8C9FFF; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:1920px; height:1080px; overflow:hidden; background:var(--bg); font-family:"InterV", system-ui, sans-serif; color:var(--fg); -webkit-font-smoothing:antialiased; }
+  #stage { position:relative; width:1920px; height:1080px; overflow:hidden; }
+  .glow { position:absolute; border-radius:50%; filter:blur(140px); }
+  .abs { position:absolute; }
+  .scene { position:absolute; inset:0; display:none; }
+  .title { position:absolute; left:110px; top:96px; font-size:68px; font-weight:560; letter-spacing:-0.02em; line-height:1.05; }
+  .title small { display:block; font-size:22px; letter-spacing:.24em; color:var(--brass); font-weight:500; margin-bottom:18px; text-transform:uppercase; }
+  .cap { position:absolute; left:110px; font-size:38px; line-height:1.25; font-weight:480; color:#E9ECE8; }
+  .cap.dim { color:var(--mute); }
+  .win { position:absolute; border-radius:22px; overflow:hidden; border:1px solid var(--line); box-shadow:0 40px 120px rgba(0,0,0,.55); background:#0E0E0E; }
+  .win img { display:block; width:100%; }
+  .mail { position:absolute; background:#F4F2EC; color:#1b1b1b; border-radius:20px; box-shadow:0 40px 120px rgba(0,0,0,.6); overflow:hidden; }
+  .mail .bar { padding:26px 34px; border-bottom:1px solid #e3e0d6; background:#fff; }
+  .mail .from { font-size:20px; color:#6b6b6b; margin-bottom:10px; }
+  .mail .subj { font-size:34px; font-weight:620; letter-spacing:-.01em; }
+  .mail .body { padding:30px 34px; font-size:25px; line-height:1.5; color:#2b2b2b; white-space:pre-wrap; }
+  .hl { background:linear-gradient(transparent 55%, rgba(217,190,122,.7) 55%); }
+  .chip { display:inline-flex; align-items:center; gap:10px; padding:10px 20px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.04); font-size:26px; font-weight:500; }
+  .chip.brass { color:var(--brass); border-color:rgba(217,190,122,.4); background:rgba(217,190,122,.08); }
+  .chip.red { color:var(--danger); border-color:rgba(239,107,91,.45); background:rgba(239,107,91,.1); }
+  .chip.green { color:#6FD3A0; border-color:rgba(79,163,116,.5); background:rgba(79,163,116,.12); }
+  .chip.blue { color:var(--blue); border-color:rgba(140,159,255,.4); background:rgba(140,159,255,.1); }
+  .bubble { position:absolute; background:#222a25; border:1px solid var(--line); border-radius:28px 28px 28px 8px; padding:28px 34px; font-size:36px; line-height:1.35; }
+  .card { position:absolute; background:var(--card); border:1px solid var(--line); border-radius:26px; padding:34px 38px; box-shadow:0 40px 120px rgba(0,0,0,.5); }
+  .lbl { font-size:18px; letter-spacing:.18em; text-transform:uppercase; color:var(--mute); margin-bottom:10px; }
+  .seat { position:absolute; width:62px; height:62px; border-radius:14px; }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  #hud-step { position:absolute; right:110px; top:104px; font-size:24px; letter-spacing:.2em; color:var(--mute); text-transform:uppercase; }
+  #hud-brand { position:absolute; left:110px; bottom:62px; display:flex; align-items:center; gap:16px; font-size:26px; letter-spacing:.2em; font-weight:560; opacity:.8; }
+  #progress { position:absolute; left:0; bottom:0; height:6px; background:linear-gradient(90deg,var(--basil),var(--brass)); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="glow" id="g1" style="width:900px;height:900px;right:-200px;top:-300px;background:rgba(217,190,122,.22)"></div>
+  <div class="glow" id="g2" style="width:900px;height:900px;left:-300px;bottom:-400px;background:rgba(52,110,78,.34)"></div>
+
+  <!-- S1 hook -->
+  <div class="scene" id="s1">
+    <div class="abs" id="s1-eyebrow" style="left:0;right:0;top:300px;text-align:center;font-size:26px;letter-spacing:.34em;color:var(--brass)">WEDDINGS &amp; CELEBRATIONS · PUNE</div>
+    <div class="abs" id="s1-l1" style="left:0;right:0;top:380px;text-align:center;font-size:132px;font-weight:540;letter-spacing:-.03em;line-height:1"></div>
+    <div class="abs" id="s1-l2" style="left:0;right:0;top:530px;text-align:center;font-size:132px;font-weight:540;letter-spacing:-.03em;line-height:1;color:rgba(245,245,240,.42)"></div>
+    <div class="abs" id="s1-sub" style="left:0;right:0;top:760px;text-align:center;font-size:44px;font-weight:470;color:#DCE0DA">Your wedding RSVPs, handled.</div>
+  </div>
+
+  <!-- S2 upload -->
+  <div class="scene" id="s2">
+    <div class="title"><small>Step 1</small>Upload the guest list</div>
+    <div class="cap" id="s2-c1" style="top:440px;width:640px">Excel in. Checked row by row.</div>
+    <div class="cap dim" id="s2-c2" style="top:600px;width:640px">A bad file? Nothing is ever sent.</div>
+    <div class="win" id="s2-win" style="left:910px;top:250px;width:900px"><img id="s2-img" src="../brag-output/work/s-valid.png" style="width:900px"/></div>
+    <div class="win" id="s2-win2" style="left:910px;top:250px;width:900px"><img src="../brag-output/work/s-errors.png" style="width:900px"/></div>
+  </div>
+
+  <!-- S3 invitation -->
+  <div class="scene" id="s3">
+    <div class="title"><small>Step 2</small>One invitation. Three questions.</div>
+    <div class="mail" style="left:110px;top:290px;width:1080px">
+      <div class="bar"><div class="from">Basil &amp; Brass &nbsp;→&nbsp; Neha Joshi</div><div class="subj"><span style="color:#8a6d1f">[EV-01]</span> You're Invited — Annual Client Dinner</div></div>
+      <div class="body" id="s3-body">Dear Neha, we would be delighted to host you at the Annual Client Dinner. To plan the evening properly, could you reply and tell us:
+
+<span id="q1">1. Will you be attending?</span>
+<span id="q2">2. Are you bringing anyone with you?</span>
+<span id="q3">3. Any dietary requirements or allergies?</span></div>
+    </div>
+    <div class="abs" id="s3-chips" style="left:1290px;top:340px;width:520px;display:flex;flex-direction:column;gap:26px">
+      <div class="chip brass" id="s3-c1">Subject always starts with [EV-01]</div>
+      <div class="chip" id="s3-c2">Exactly one invitation per guest</div>
+      <div class="chip" id="s3-c3">Guests only. Never the caterer.</div>
+    </div>
+  </div>
+
+  <!-- S4 understanding -->
+  <div class="scene" id="s4">
+    <div class="title"><small>Step 3</small>Replies in plain English</div>
+    <div class="bubble" id="s4-bubble" style="left:110px;top:330px;width:760px"><span id="s4-typed"></span><span id="s4-caret" style="opacity:.8">▍</span></div>
+    <div class="cap dim" id="s4-cap" style="left:110px;top:760px;width:760px">AI reads the words.<br/>Rules decide the outcome.</div>
+    <div class="card" id="s4-card" style="left:960px;top:250px;width:850px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:26px"><div class="lbl" style="margin:0">Interpreted by</div><span class="chip blue" style="font-size:22px;padding:6px 16px">Gemini</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:30px">
+        <div><div class="lbl">Attendance</div><span class="chip green" id="s4-a">✓ Attending</span></div>
+        <div><div class="lbl">Plus-ones</div><div id="s4-p" style="font-size:54px;font-weight:600;line-height:1">1</div></div>
+        <div><div class="lbl">Confidence</div><div style="height:12px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:14px"><div id="s4-bar" style="height:12px;border-radius:99px;background:#4FA374;width:0"></div></div><div id="s4-conf" style="margin-top:10px;font-size:26px;color:var(--mute)">98%</div></div>
+      </div>
+      <div style="margin-top:34px"><div class="lbl">Dietary</div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap"><span class="chip blue" id="s4-d1">vegetarian · guest</span><span class="chip red" id="s4-d2">⚠ nut allergy · plus-one</span></div></div>
+      <div id="s4-why" style="margin-top:34px;font-size:27px;line-height:1.4;color:#DCE0DA;border-top:1px solid var(--line);padding-top:26px">Attendance confirmed. One plus-one. An allergy flagged.</div>
+    </div>
+  </div>
+
+  <!-- S5 chasing -->
+  <div class="scene" id="s5">
+    <div class="title"><small>Step 4</small>Chases silence. Asks once.</div>
+    <div class="abs" style="left:150px;top:420px;width:1620px;height:6px;background:rgba(255,255,255,.12);border-radius:3px"></div>
+    <div class="abs" id="s5-line" style="left:150px;top:420px;height:6px;background:var(--brass);border-radius:3px;width:0"></div>
+    <div id="s5-marks"></div>
+    <div class="abs" id="s5-row" style="left:110px;top:690px;width:1700px;display:flex;align-items:center;gap:26px">
+      <span class="chip" id="s5-r1" style="font-size:32px">“Maybe, I'll let you know.”</span><span id="s5-a1" style="font-size:40px;color:var(--mute)">→</span>
+      <span class="chip brass" id="s5-r2" style="font-size:32px">Exactly one clarification</span><span id="s5-a2" style="font-size:40px;color:var(--mute)">→</span>
+      <span class="chip" id="s5-r3" style="font-size:32px">Still unclear? Not attending.</span>
+    </div>
+    <div class="cap dim" id="s5-cap" style="top:850px;width:1500px;font-size:34px">Max two reminders. Max one clarification. Never a third nudge.</div>
+  </div>
+
+  <!-- S6 opt-out -->
+  <div class="scene" id="s6">
+    <div class="title"><small>Step 5</small>Opt-out means opt-out</div>
+    <div class="bubble" id="s6-bubble" style="left:110px;top:340px;width:820px">Please remove me from the mailing list.</div>
+    <div class="abs" id="s6-st" style="left:1010px;top:372px"><span class="chip red" style="font-size:32px;padding:14px 26px">DO_NOT_CONTACT</span></div>
+    <div class="abs" id="s6-list" style="left:110px;top:560px;font-size:42px;line-height:1.7;font-weight:480">
+      <div id="s6-i1"><span style="text-decoration:line-through;text-decoration-color:var(--danger);text-decoration-thickness:4px">Invitations</span></div>
+      <div id="s6-i2"><span style="text-decoration:line-through;text-decoration-color:var(--danger);text-decoration-thickness:4px">Reminders</span></div>
+      <div id="s6-i3"><span style="text-decoration:line-through;text-decoration-color:var(--danger);text-decoration-thickness:4px">Clarifications</span></div>
+    </div>
+    <div class="cap dim" id="s6-cap" style="left:760px;top:640px;width:1000px">Every future email is blocked.<br/>History is kept.</div>
+  </div>
+
+  <!-- S7 capacity -->
+  <div class="scene" id="s7">
+    <div class="title"><small>Step 6</small>VIPs first. Parties never split.</div>
+    <div class="abs" id="s7-seats" style="left:110px;top:330px;width:1040px;height:340px"></div>
+    <div class="abs" id="s7-cnt" style="left:110px;top:700px;font-size:46px;font-weight:560"><span id="s7-n">0</span><span style="color:var(--mute)"> / 21 seats</span></div>
+    <div class="abs" id="s7-legend" style="left:110px;top:780px;display:flex;gap:22px"><span class="chip brass" style="font-size:24px">★ VIP parties seated first</span><span class="chip green" style="font-size:24px">Then reply order</span></div>
+    <div class="card" id="s7-wait" style="left:1230px;top:330px;width:580px">
+      <div class="lbl">Doesn't fit? Waitlisted whole.</div>
+      <div style="font-size:34px;font-weight:540;line-height:1.3;margin-top:8px">Farah Khan<br/><span style="color:var(--mute);font-weight:450;font-size:28px">party of 2 · only 1 seat left</span></div>
+      <div style="margin-top:22px"><span class="chip blue" style="font-size:24px">Told clearly by email</span></div>
+      <div id="s7-fit" style="margin-top:30px;font-size:30px;line-height:1.3;border-top:1px solid var(--line);padding-top:22px">Deepak Menon<br/><span style="color:var(--mute);font-size:26px">party of 1 · still fits ✓</span></div>
+    </div>
+  </div>
+
+  <!-- S8 escalation -->
+  <div class="scene" id="s8">
+    <div class="title"><small>Step 7</small>Silent VIP? The host hears first.</div>
+    <div class="mail" id="s8-mail" style="left:110px;top:310px;width:1100px">
+      <div class="bar"><div class="from">Basil &amp; Brass &nbsp;→&nbsp; Host</div><div class="subj"><span style="color:#8a6d1f">[EV-01]</span> ESCALATION [G004]</div></div>
+      <div class="body">VIP guest Arjun Mehta (G004) has not responded and the RSVP window has closed.
+
+They are NOT included in the headcount and no seat has been allocated. <span class="hl">Your decision is required.</span></div>
+    </div>
+    <div class="abs" style="left:1290px;top:360px;width:520px;display:flex;flex-direction:column;gap:26px">
+      <div class="chip red" id="s8-c1">Excluded from the headcount</div>
+      <div class="chip" id="s8-c2">Sent once, straight away</div>
+      <div class="chip" id="s8-c3">The host decides</div>
+    </div>
+  </div>
+
+  <!-- S9 report -->
+  <div class="scene" id="s9">
+    <div class="title"><small>Step 8</small>One final headcount</div>
+    <div class="mail" style="left:110px;top:250px;width:1060px">
+      <div class="bar" style="padding:20px 34px"><div class="from" style="margin-bottom:6px">Basil &amp; Brass &nbsp;→&nbsp; Host</div><div class="subj" style="font-size:30px"><span style="color:#8a6d1f">[EV-01]</span> Final headcount</div></div>
+      <div class="body mono" id="s9-body" style="font-size:23px;line-height:1.5;min-height:500px;padding:24px 34px"></div>
+    </div>
+    <div class="abs" id="s9-big" style="left:1290px;top:330px;font-size:230px;font-weight:600;line-height:1;letter-spacing:-.04em">0</div>
+    <div class="abs" id="s9-bl" style="left:1296px;top:570px;font-size:34px;color:var(--mute);line-height:1.3">seats, including plus-ones.<br/>Allergies counted separately.</div>
+  </div>
+
+  <!-- S10 outro -->
+  <div class="scene" id="s10">
+    <div class="abs" style="left:0;right:0;top:220px;text-align:center;font-size:104px;font-weight:560;letter-spacing:-.03em">Every guest accounted for.</div>
+    <div class="abs" style="left:0;right:0;top:350px;text-align:center;font-size:104px;font-weight:560;letter-spacing:-.03em;color:rgba(245,245,240,.42)">Every seat understood.</div>
+    <div class="abs" id="s10-chips" style="left:0;right:0;top:540px;display:flex;justify-content:center;gap:22px"><span class="chip">Gmail</span><span class="chip">Gemini</span><span class="chip">Supabase</span><span class="chip brass">Never contacts the caterer</span></div>
+    <div class="abs" id="s10-url" style="left:0;right:0;top:700px;text-align:center;font-size:50px;font-weight:560;color:var(--brass)">basil-brass-nine.vercel.app</div>
+    <div class="abs" id="s10-gh" style="left:0;right:0;top:790px;text-align:center;font-size:30px;color:var(--mute)">github.com/harshitsinha-boop/basil-brass-event-intelligence</div>
+  </div>
+
+  
+  <div id="hud-brand"><svg width="40" height="40" viewBox="0 0 32 32" fill="none"><path d="M16 3.5c5 2.4 7.8 6.6 7.8 11.6S21 25 16 28.5C11 25 8.2 20 8.2 15.1S11 5.9 16 3.5Z" stroke="#F5F5F0" stroke-width="1.5"/><path d="M16 8v18M16 14c-2.2-.7-4-2-4.9-4M16 19c2.2-.7 4-2 4.9-4" stroke="#D9BE7A" stroke-width="1.4" stroke-linecap="round"/></svg>BASIL &amp; BRASS</div>
+  <div id="progress"></div>
+</div>
+
+<script>
+const FPS = 30, B = 0.625;
+const beats = [8, 10, 8, 14, 12, 8, 14, 10, 12, 10];
+const starts = []; let acc = 0; for (const b of beats) { starts.push(acc * B); acc += b; }
+const TOTAL = acc * B;
+window.TOTAL = TOTAL; window.FPS = FPS;
+window.SCENE_STARTS = starts;
+
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (u, a, b) => clamp((u - a) / (b - a));
+const eo = (x) => 1 - Math.pow(1 - x, 3);
+const set = (el, o = 1, y = 0, s = 1, x = 0) => { el.style.opacity = o; el.style.transform = `translate(${x}px,${y}px) scale(${s})`; };
+const rise = (el, u, a, d = 0.7, dist = 36) => { const p = eo(seg(u, a, a + d)); set(el, p, (1 - p) * dist); };
+const typed = (str, u, a, cps) => str.slice(0, Math.floor(clamp((u - a) * cps, 0, str.length)));
+
+const scenes = ['s1','s2','s3','s4','s5','s6','s7','s8','s9','s10'].map($);
+const steps = [null, 'Step 1 of 8', 'Step 2 of 8', 'Step 3 of 8', 'Step 4 of 8', 'Step 5 of 8', 'Step 6 of 8', 'Step 7 of 8', 'Step 8 of 8', null];
+
+const reportLines = [
+  'G001 | ATTENDING | 2', 'G002 | ATTENDING | 1', 'G003 | ATTENDING | 2', 'G004 | NO_REPLY | 0', 'G006 | DECLINED | 0',
+  'G011 | DO_NOT_CONTACT | 0', 'G017 | WAITLISTED | 0', '…', '', 'TOTAL HEADCOUNT: 21', 'DIETARY SUMMARY:',
+  'Vegetarian: 1   Vegan: 1   Jain: 1', 'Gluten-free: 1   Allergies: 2   Other: 0',
+];
+
+// seat plan: [label, seats, vip] in allocation order (real demo data, capacity 21)
+const plan = [['Neha', 2, 1], ['Rohan', 4, 1], ['Rahul', 1, 0], ['Priya', 2, 0], ['Vikram', 1, 0], ['Meera', 1, 0], ['Imran', 4, 0], ['Aditya', 1, 0], ['Tanvi', 2, 0], ['Nikhil', 2, 0], ['Deepak', 1, 0]];
+const seatEls = [];
+(function buildSeats() {
+  const host = $('s7-seats'); let i = 0;
+  plan.forEach((p, pi) => { for (let k = 0; k < p[1]; k++) {
+    const d = document.createElement('div'); d.className = 'seat';
+    const col = i % 7, row = Math.floor(i / 7);
+    d.style.left = (col * 148) + 'px'; d.style.top = (row * 112) + 'px';
+    d.style.background = p[2] ? 'rgba(217,190,122,.9)' : 'rgba(79,163,116,.85)';
+    d.style.opacity = 0; d.dataset.party = pi; host.appendChild(d); seatEls.push(d); i++; } });
+})();
+(function buildMarks() {
+  const host = $('s5-marks');
+  [['0:00', 'Invitation', 0], ['0:15', 'Reminder 1', 1], ['0:30', 'Reminder 2', 2], ['0:45', 'Window closes', 3]].forEach(([t, l, i]) => {
+    const x = 150 + i * (1620 / 3);
+    const d = document.createElement('div'); d.className = 'abs'; d.id = 's5-m' + i;
+    d.style.cssText = `left:${x - 130}px;top:300px;width:260px;text-align:center`;
+    d.innerHTML = `<div style="font-size:30px;font-weight:560">${l}</div><div class="mono" style="font-size:24px;color:var(--mute);margin-top:6px">${t}</div><div style="width:26px;height:26px;border-radius:50%;background:var(--brass);margin:62px auto 0"></div>`;
+    host.appendChild(d);
+  });
+})();
+
+window.renderAt = function (t) {
+  // glow drift
+  $('g1').style.transform = `translate(${Math.sin(t * 0.3) * 40}px, ${Math.cos(t * 0.25) * 30}px)`;
+  $('g2').style.transform = `translate(${Math.cos(t * 0.22) * 50}px, ${Math.sin(t * 0.3) * 30}px)`;
+  $('progress').style.width = (t / TOTAL * 100) + '%';
+
+  let si = starts.length - 1; for (let i = 0; i < starts.length; i++) if (t < (starts[i + 1] ?? 1e9)) { si = i; break; }
+  const dur = (starts[si + 1] ?? TOTAL) - starts[si];
+  const u = t - starts[si];
+  scenes.forEach((el, i) => { el.style.display = i === si ? 'block' : 'none'; });
+  const sc = scenes[si];
+  // staggered transition: old content out, then new in (no double exposure)
+  const fin = eo(seg(u, 0.12, 0.6)), fout = 1 - eo(seg(u, dur - 0.4, dur - 0.05));
+  sc.style.opacity = si === 0 ? fout : Math.min(fin, fout);
+  sc.style.transform = `translateY(${(1 - fin) * 18}px)`;
+    $('hud-brand').style.opacity = si === 0 || si === 9 ? 0 : 0.8;
+
+  if (si === 0) {
+    $('s1-eyebrow').style.opacity = eo(seg(u, 0.2, 0.7));
+    $('s1-l1').textContent = typed('Every guest accounted for.', u, 0.6, 22);
+    $('s1-l2').textContent = typed('Every seat understood.', u, 2.0, 22);
+    rise($('s1-sub'), u, 2.7, 0.5, 20);
+  }
+  if (si === 1) {
+    rise($('s2-c1'), u, 0.5); rise($('s2-c2'), u, 3.4);
+    const p = eo(seg(u, 0.3, 1.0)), out = eo(seg(u, 2.5, 2.85)), sw = eo(seg(u, 3.05, 3.45));
+    set($('s2-win'), p * (1 - out), (1 - p) * 50);   // old content out completely...
+    set($('s2-win2'), sw, (1 - sw) * 30);            // ...then the next one in (no double exposure)
+  }
+  if (si === 2) {
+    rise($('s3-body').parentElement, u, 0.3, 0.7, 40);
+    [['q1', 1.7], ['q2', 2.4], ['q3', 3.1]].forEach(([id, a]) => { $(id).className = u > a ? 'hl' : ''; });
+    rise($('s3-c1'), u, 0.8); rise($('s3-c2'), u, 1.4); rise($('s3-c3'), u, 2.0);
+  }
+  if (si === 3) {
+    const msg = "Absolutely! My husband will join me. I'm vegetarian, but he has a nut allergy.";
+    $('s4-typed').textContent = typed(msg, u, 0.4, 20);
+    $('s4-caret').style.display = u < 4.4 ? 'inline' : 'none';
+    rise($('s4-bubble'), u, 0.2, 0.5, 24);
+    const c = eo(seg(u, 4.0, 4.7)); set($('s4-card'), c, (1 - c) * 40);
+    $('s4-bar').style.width = (98 * eo(seg(u, 4.4, 5.2))) + '%';
+    rise($('s4-a'), u, 4.5, 0.4, 14); rise($('s4-d1'), u, 5.2, 0.4, 14); rise($('s4-d2'), u, 5.7, 0.4, 14);
+    rise($('s4-why'), u, 5.4, 0.5, 14); rise($('s4-cap'), u, 1.2, 0.5, 14);
+  }
+  if (si === 4) {
+    $('s5-line').style.width = (1620 * eo(seg(u, 0.3, 2.6))) + 'px';
+    [0, 1, 2, 3].forEach((i) => rise($('s5-m' + i), u, 0.3 + i * 0.65, 0.5, 22));
+    rise($('s5-r1'), u, 2.9, 0.4, 18); rise($('s5-a1'), u, 3.2, 0.3, 0); rise($('s5-r2'), u, 3.5, 0.4, 18);
+    rise($('s5-a2'), u, 3.9, 0.3, 0); rise($('s5-r3'), u, 4.2, 0.4, 18); rise($('s5-cap'), u, 2.8, 0.5, 14);
+  }
+  if (si === 5) {
+    rise($('s6-bubble'), u, 0.3, 0.5, 24);
+    const p = eo(seg(u, 1.0, 1.4)); set($('s6-st'), p, 0, 0.8 + 0.2 * p);
+    rise($('s6-i1'), u, 1.5, 0.35, 14); rise($('s6-i2'), u, 1.9, 0.35, 14); rise($('s6-i3'), u, 2.3, 0.35, 14);
+    rise($('s6-cap'), u, 1.6, 0.5, 14);
+  }
+  if (si === 6) {
+    let shown = 0;
+    seatEls.forEach((d, i) => { const p = clamp((u - 0.6 - i * 0.2) / 0.2); d.style.opacity = p; d.style.transform = `scale(${0.6 + 0.4 * p})`; if (p > 0.5) shown++; });
+    const full = Math.min(21, shown);
+    $('s7-n').textContent = full;
+    rise($('s7-legend'), u, 0.4, 0.5, 14);
+    const w = eo(seg(u, 5.0, 5.6)); set($('s7-wait'), w, (1 - w) * 36);
+    rise($('s7-fit'), u, 6.3, 0.5, 14);
+  }
+  if (si === 7) {
+    rise($('s8-mail'), u, 0.3, 0.7, 40);
+    rise($('s8-c1'), u, 2.0); rise($('s8-c2'), u, 2.8); rise($('s8-c3'), u, 3.6);
+  }
+  if (si === 8) {
+    const txt = reportLines.slice(0, Math.floor(clamp((u - 0.5) / 0.28, 0, reportLines.length))).join('\n');
+    $('s9-body').textContent = txt;
+    const c = eo(seg(u, 3.4, 4.4)); $('s9-big').textContent = Math.round(21 * c);
+    $('s9-big').style.opacity = seg(u, 3.2, 3.6); rise($('s9-bl'), u, 4.2, 0.5, 14);
+  }
+  if (si === 9) {
+    rise($('s10-chips'), u, 1.6, 0.6, 20); rise($('s10-url'), u, 2.4, 0.6, 20); rise($('s10-gh'), u, 2.9, 0.6, 20);
+  }
+};
+window.READY = true;
+</script>
+</body>
+</html>

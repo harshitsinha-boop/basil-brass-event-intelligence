@@ -1,0 +1,6 @@
+Every guest accounted for. Every seat understood.
+
+Basil & Brass reads wedding RSVPs written in plain English, chases the silent ones (twice, never more), asks once when someone says "maybe", seats VIPs first without ever splitting a party, and emails the host one final headcount. It never contacts the caterer.
+
+Live: https://basil-brass-nine.vercel.app
+Code: https://github.com/harshitsinha-boop/basil-brass-event-intelligence
