@@ -11,6 +11,8 @@ export class VersionConflictError extends Error {}
 export interface Store {
   readonly kind: "memory" | "supabase";
   list(): Promise<EventState[]>;
+  /** Only LIVE events that are RUNNING — what the scheduler needs each minute (cheap even with thousands of past events). */
+  listActive(): Promise<EventState[]>;
   get(eventId: string): Promise<EventState | null>;
   create(state: EventState): Promise<void>;
   /** Optimistic concurrency: succeeds only if the persisted version equals state.version, then increments it. */
@@ -56,6 +58,9 @@ class MemoryStore implements Store {
   async list() {
     this.load();
     return [...this.events.values()].map(clone).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  async listActive() {
+    return (await this.list()).filter((e) => e.mode === "LIVE" && e.status === "RUNNING");
   }
   async get(eventId: string) {
     this.load();

@@ -14,3 +14,4 @@ playwright-report
 coverage
 .env*
 brag-output/work/
+.DS_Store

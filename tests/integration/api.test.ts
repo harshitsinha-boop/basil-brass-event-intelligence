@@ -256,6 +256,19 @@ describe("inbound Gmail replies & cron", () => {
     }
   });
 
+  it("cron endpoint also accepts the token derived from the Supabase key (database scheduler)", async () => {
+    const { createHash } = await import("node:crypto");
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-key-for-test";
+    try {
+      const token = createHash("sha256").update("service-key-for-test:bb-cron-v1").digest("hex");
+      expect((await cron(new Request("http://t/api/cron/tick", { headers: { authorization: `Bearer ${token}` } }))).status).toBe(200);
+      expect((await cron(new Request("http://t/api/cron/tick", { headers: { authorization: "Bearer service-key-for-test" } }))).status).toBe(401); // the raw key is not a credential
+      expect((await cron(new Request("http://t/api/cron/tick"))).status).toBe(401);
+    } finally {
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    }
+  });
+
   it("config endpoint never leaks secret values", async () => {
     process.env.GEMINI_API_KEY = "AIza-super-secret-value";
     try {

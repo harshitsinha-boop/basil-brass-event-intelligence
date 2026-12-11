@@ -185,7 +185,7 @@ export const tickEvent = (eventId: string) => withEvent(eventId, (s, deps) => ti
 
 export async function tickAll(): Promise<{ checked: number; ran: string[]; inbox: InboxResult }> {
   const inbox = await pollInbox().catch((e): InboxResult => ({ polled: false, processed: 0, error: e instanceof Error ? e.message : String(e) }));
-  const all = (await (await getStore()).list()).filter((e) => e.mode === "LIVE" && e.status === "RUNNING");
+  const all = await (await getStore()).listActive();
   const ran: string[] = [];
   for (const e of all) {
     try {
@@ -263,9 +263,8 @@ export type InboundOutcome = { outcome: string; eventId?: string };
 export async function processInboundEmail(email: InboundEmail): Promise<InboundOutcome> {
   const store = await getStore();
   const text = email.text || (email.html ? htmlToText(email.html) : "");
-  const events = (await store.list()).filter((e) => e.mode === "LIVE" && e.status !== "DRAFT");
-
   if (isBounce(email.from)) {
+    const events = (await store.list()).filter((e) => e.mode === "LIVE" && e.status !== "DRAFT");
     let marked = 0;
     for (const addr of bouncedRecipients(text)) {
       for (const ev of events) {
@@ -288,11 +287,14 @@ export async function processInboundEmail(email: InboundEmail): Promise<InboundO
     const tok = parseReplyToken(t);
     if (tok) { tokenGuest = tok.guestId; eventId ??= tok.eventId; }
   }
-  if (!eventId) {
-    const cands = events.filter((e) => e.status === "RUNNING" && e.guests.some((g) => g.email.toLowerCase() === from));
-    if (cands.length === 1) eventId = cands[0].config.eventId;
+  let match: EventState | undefined;
+  if (eventId) {
+    const e = await store.get(eventId); // one event, not the whole table
+    if (e && e.mode === "LIVE" && e.status !== "DRAFT") match = e;
+  } else {
+    const cands = (await store.listActive()).filter((e) => e.guests.some((g) => g.email.toLowerCase() === from));
+    if (cands.length === 1) match = cands[0];
   }
-  const match = eventId ? events.find((e) => e.config.eventId.toLowerCase() === eventId!.toLowerCase()) : undefined;
   if (!match) return { outcome: "UNKNOWN_EVENT" };
   const message = stripQuotedReply(text) || text;
   const { result } = await submitReply(match.config.eventId, { from, guestId: tokenGuest, subject: email.subject, message, externalId: email.messageId ?? undefined });

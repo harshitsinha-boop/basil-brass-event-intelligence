@@ -84,22 +84,42 @@ export class SupabaseStore implements Store {
     this.db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
   }
 
-  private async hydrate(e: Row): Promise<EventState> {
-    const q = async (table: string) => {
-      const { data, error } = await this.db.from(table).select("*").eq("event_uuid", e.id);
+  /** Reads every row of `table` for these events. Pages through PostgREST's 1,000-row response cap so nothing is silently truncated. */
+  private async fetchAll(table: string, ids: string[]): Promise<Row[]> {
+    const out: Row[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await this.db.from(table).select("*").in("event_uuid", ids).order("id").range(from, from + 999);
       if (error) throw new Error(`Database read failed (${table}): ${error.message}`);
-      return (data ?? []) as Row[];
-    };
+      out.push(...((data ?? []) as Row[]));
+      if (!data || data.length < 1000) return out;
+    }
+  }
+
+  /** Hydrates many events with ONE query per table (not per event). */
+  private async hydrateMany(events: Row[]): Promise<EventState[]> {
+    if (!events.length) return [];
+    const ids = events.map((e) => e.id as string);
     const [guests, dietary, outbound, inbound, jobs, escalations, allocations, audit] = await Promise.all(
-      ["guests", "dietary_requirements", "outbound_messages", "inbound_messages", "scheduled_jobs", "event_escalations", "capacity_allocations", "audit_logs"].map(q),
+      ["guests", "dietary_requirements", "outbound_messages", "inbound_messages", "scheduled_jobs", "event_escalations", "capacity_allocations", "audit_logs"].map((t) => this.fetchAll(t, ids)),
     );
-    return fromRows(e, { guests, dietary, outbound, inbound, jobs, escalations, allocations, audit });
+    const by = (rows: Row[], id: string) => rows.filter((r) => r.event_uuid === id);
+    return events.map((e) => fromRows(e, { guests: by(guests, e.id), dietary: by(dietary, e.id), outbound: by(outbound, e.id), inbound: by(inbound, e.id), jobs: by(jobs, e.id), escalations: by(escalations, e.id), allocations: by(allocations, e.id), audit: by(audit, e.id) }));
+  }
+
+  private async hydrate(e: Row): Promise<EventState> {
+    return (await this.hydrateMany([e]))[0];
   }
 
   async list(): Promise<EventState[]> {
     const { data, error } = await this.db.from("events").select("*").order("created_at", { ascending: false });
     if (error) throw new Error(`Database read failed (events): ${error.message}`);
-    return Promise.all((data ?? []).map((e) => this.hydrate(e)));
+    return this.hydrateMany(data ?? []);
+  }
+
+  async listActive(): Promise<EventState[]> {
+    const { data, error } = await this.db.from("events").select("*").eq("mode", "LIVE").eq("status", "RUNNING");
+    if (error) throw new Error(`Database read failed (events): ${error.message}`);
+    return this.hydrateMany(data ?? []);
   }
 
   async get(eventId: string): Promise<EventState | null> {
