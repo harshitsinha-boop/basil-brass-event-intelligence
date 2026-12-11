@@ -215,6 +215,11 @@ export async function receiveReply(
     log(state, deps, at, guest.vip ? "late_vip_reply" : "late_reply", `${guest.vip ? "VIP " : ""}reply from ${guest.guestId} arrived after the window closed and was not applied.`, guest.guestId);
     return { ok: false, code: "CLOSED", message: "RSVP window is closed.", guestId: guest.guestId, inbound: m };
   }
+  if (state.mode === "LIVE" && state.startedAt && Date.parse(at) < Date.parse(state.startedAt)) {
+    const m = record("ignored_no_change", "Received before this run started: it answers an earlier run that used the same event ID.", guest);
+    log(state, deps, at, "stale_reply", `Reply from ${guest.guestId} predates this run and was not applied.`, guest.guestId);
+    return { ok: true, code: "NO_CHANGE", message: "Reply belongs to an earlier run.", guestId: guest.guestId, inbound: m };
+  }
   if (guest.status === "DO_NOT_CONTACT") {
     const m = record("ignored_opted_out", "Guest previously opted out.", guest);
     log(state, deps, at, "reply_after_optout", `Reply from opted-out guest ${guest.guestId} preserved but not acted on.`, guest.guestId);

@@ -18,6 +18,8 @@ export interface Store {
   /** Optimistic concurrency: succeeds only if the persisted version equals state.version, then increments it. */
   save(state: EventState): Promise<void>;
   remove(eventId: string): Promise<void>;
+  /** Re-keys an event's public ID (used to archive a CLOSED event so its ID can be reused by a new run). */
+  rename(eventId: string, newEventId: string): Promise<void>;
 }
 
 const clone = <T>(v: T): T => structuredClone(v);
@@ -84,6 +86,15 @@ class MemoryStore implements Store {
     next.version += 1;
     this.events.set(k, next);
     state.version = next.version;
+    this.flush();
+  }
+  async rename(eventId: string, newEventId: string) {
+    this.load();
+    const cur = this.events.get(eventId.toLowerCase());
+    if (!cur) return;
+    this.events.delete(eventId.toLowerCase());
+    cur.config.eventId = newEventId;
+    this.events.set(newEventId.toLowerCase(), cur);
     this.flush();
   }
   async remove(eventId: string) {

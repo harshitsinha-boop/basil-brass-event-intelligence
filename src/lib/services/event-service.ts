@@ -136,8 +136,14 @@ export async function createEventFromRoster(validation: ValidationResult, opts: 
   try {
     await store.create(state);
   } catch (e) {
-    if (e instanceof DuplicateEventError) throw new EngineError(`An event with ID ${state.config.eventId} already exists.`, "DUPLICATE_EVENT", 409);
-    throw e;
+    if (!(e instanceof DuplicateEventError)) throw e;
+    // A CLOSED event is finished business: archive it under a new name so the same event ID (e.g. the supplied template's EV-01) can be run again.
+    const existing = await store.get(state.config.eventId);
+    if (!existing || existing.status !== "CLOSED")
+      throw new EngineError(`An event with ID ${state.config.eventId} already exists${existing ? ` and is ${existing.status === "RUNNING" ? "still collecting RSVPs" : "an unstarted draft"}` : ""}. Close it or use a different event ID.`, "DUPLICATE_EVENT", 409);
+    const stamp = (existing.closedAt ?? existing.createdAt).replace(/[-:.TZ]/g, "").slice(0, 14);
+    await store.rename(existing.config.eventId, `${existing.config.eventId}~archived-${stamp}`);
+    await store.create(state);
   }
   if (opts.start) return (await startEventById(state.config.eventId)).state;
   return state;

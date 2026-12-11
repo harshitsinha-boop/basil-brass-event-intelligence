@@ -141,6 +141,23 @@ describe("event lifecycle over HTTP", () => {
     expect(mailer.sent).toHaveLength(1);
   });
 
+  it("a CLOSED event's ID can be run again; an open one still cannot (409)", async () => {
+    const wb = workbook([["G1", "A", "a@x.com", "No"]], ["EV-RE", "Rerun Dinner", 5, "h@x.com", 10, 30]);
+    expect((await createEvent(upload(wb))).status).toBe(201);
+    expect((await createEvent(upload(wb))).status).toBe(409); // draft: still a duplicate
+    await start(json({}), ctx("EV-RE"));
+    const dup = await createEvent(upload(wb));
+    expect(dup.status).toBe(409); // running: still a duplicate
+    expect((await dup.json()).error.message).toMatch(/still collecting/);
+    await close(json({}), ctx("EV-RE"));
+    const again = await createEvent(upload(wb, "again.xlsx", { start: "true" }));
+    expect(again.status).toBe(201); // closed: the ID is free again
+    const list = (await (await listEvents(new Request("http://t"))).json()).events.map((e: { eventId: string }) => e.eventId);
+    expect(list).toContain("EV-RE");
+    expect(list.some((id: string) => id.startsWith("EV-RE~archived-"))).toBe(true); // history is kept
+    expect((await (await getGuests(new Request("http://t"), ctx("EV-RE"))).json()).guests[0].status).toBe("AWAITING_RESPONSE"); // the new run, not the old one
+  });
+
   it("unknown event → 404 with structured error", async () => {
     const res = await report(new Request("http://t"), ctx("NOPE"));
     expect(res.status).toBe(404);
@@ -252,6 +269,17 @@ describe("inbound Gmail replies & cron", () => {
     const late = (await store.get("EV-ORD"))!; late.guests[0].status = "AWAITING_RESPONSE"; late.guests[0].confirmedAt = null; await store.save(late);
     const r = await processInboxBatch([m("asha", 30, "a2")]);
     expect(r.outcomes[0].outcome).toBe("PROCESSED");
+  });
+
+  it("a reply received before this run started (answering an earlier run with the same ID) is ignored", async () => {
+    __setDepsOverride({ mailer, classify: async (m: string) => ({ classification: classifyHeuristically(m), source: "gemini" as const }) });
+    await createEvent(upload(workbook([["A1", "Asha", "asha@example.com", "No"]], ["EV-STALE", "Stale Dinner", 3, "host@example.com", 10, 60]), "s.xlsx", { start: "true" }));
+    const store = await (await import("@/lib/database/store")).getStore();
+    const s = (await store.get("EV-STALE"))!; s.mode = "LIVE"; await store.save(s);
+    const before = new Date(Date.parse(s.startedAt!) - 3_600_000).toISOString();
+    const r = await processInboxBatch([{ uid: "s1", receivedAt: before, messageId: "<stale@x>", from: "asha@example.com", to: ["events+EV-STALE.A1@gmail.com"], subject: "Re: [EV-STALE] You're Invited", text: "Yes, I'll be there." }]);
+    expect(r.outcomes[0].outcome).toBe("NO_CHANGE");
+    expect((await store.get("EV-STALE"))!.guests[0].status).toBe("AWAITING_RESPONSE");
   });
 
   it("records bounce notices against the outbound email", async () => {

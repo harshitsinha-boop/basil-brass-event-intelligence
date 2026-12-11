@@ -147,6 +147,11 @@ export class SupabaseStore implements Store {
     state.version = typeof data === "number" ? data : state.version + 1;
   }
 
+  async rename(eventId: string, newEventId: string): Promise<void> {
+    const { error } = await this.db.from("events").update({ event_id: newEventId }).ilike("event_id", eventId);
+    if (error) throw new Error(`Database update failed: ${error.message}`);
+  }
+
   async remove(eventId: string): Promise<void> {
     const { error } = await this.db.from("events").delete().ilike("event_id", eventId);
     if (error) throw new Error(`Database delete failed: ${error.message}`);
