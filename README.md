@@ -159,6 +159,8 @@ Reminder and closure jobs are persisted. In Live mode something must call the ti
 No keys needed. For a SIMULATION event, the **Simulated inbox** tab lets you: send any of 20 realistic scenarios or your own text as any guest; generate realistic replies in bulk (seeded, ~15% silence); stay silent; advance the clock +5/+15/+30 min or jump to the next reminder; close the window; read the final report. All interpretation uses Gemini when configured, otherwise the deterministic simulation interpreter (labelled in the UI).
 
 ## Running tests
+`npm run e2e:live` (see `scripts/live-e2e/`) replays an evaluator-style Live run over real Gmail: 14 guests reply from plus-addressed senders (plus-ones, decline, opt-out, maybe→clarification, prompt injection, waitlist, late replies) and the outcome is verified from the emails actually delivered. It takes about 16 minutes and needs the Gmail variables in `.env.local`.
+
 ```bash
 npm test               # Vitest: validation, classifier, state machine, reminders, clarification, opt-out,
                        # allocation (incl. property test), report, idempotency, risk, webhook, API contract
