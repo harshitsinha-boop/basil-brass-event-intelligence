@@ -207,7 +207,7 @@ describe("simulation endpoints & demo", () => {
 });
 
 describe("inbound Gmail replies & cron", () => {
-  const mail = (over: Record<string, unknown> = {}) => ({ uid: "1", messageId: "<m1@mail.example.com>", from: "Neha Joshi <neha.joshi@example.com>", to: ["events.team+EV-01.G001@gmail.com"], subject: "Re: [EV-01] You're Invited", text: "Yes, I'll be there with my husband.\n\nOn Mon wrote:\n> old", ...over });
+  const mail = (over: Record<string, unknown> = {}) => ({ uid: "1", receivedAt: new Date().toISOString(), messageId: "<m1@mail.example.com>", from: "Neha Joshi <neha.joshi@example.com>", to: ["events.team+EV-01.G001@gmail.com"], subject: "Re: [EV-01] You're Invited", text: "Yes, I'll be there with my husband.\n\nOn Mon wrote:\n> old", ...over });
 
   it("applies replies by sender address, de-duplicates by Message-ID, rejects spoofs and unknown events", async () => {
     __setDepsOverride({ mailer, classify: async (m: string) => ({ classification: classifyHeuristically(m), source: "gemini" as const }) });
@@ -233,6 +233,27 @@ describe("inbound Gmail replies & cron", () => {
     expect(unk.done).toEqual(["3"]);
   });
 
+  it("uses Gmail's received time: a reply that arrived inside the window counts even if it is read later, and reply order follows arrival, not processing", async () => {
+    __setDepsOverride({ mailer, classify: async (m: string) => ({ classification: classifyHeuristically(m), source: "gemini" as const }) });
+    const wb = workbook([["A1", "Asha", "asha@example.com", "No"], ["A2", "Bilal", "bilal@example.com", "No"], ["A3", "Chitra", "chitra@example.com", "No"]], ["EV-ORD", "Order Dinner", 3, "host@example.com", 10, 60]);
+    await createEvent(upload(wb, "o.xlsx", { start: "true" }));
+    const store = await (await import("@/lib/database/store")).getStore();
+    const s = (await store.get("EV-ORD"))!; s.mode = "LIVE"; await store.save(s);
+    const started = Date.parse(s.startedAt!);
+    const at = (min: number) => new Date(started + min * 60_000).toISOString();
+    const m = (guest: string, min: number, id: string) => ({ uid: id, messageId: `<${id}@x>`, receivedAt: at(min), from: `${guest}@example.com`, to: [`events+EV-ORD.${guest.toUpperCase().replace("ASHA", "A1").replace("BILAL", "A2").replace("CHITRA", "A3")}@gmail.com`], subject: "Re: [EV-ORD] You're Invited", text: "Yes, I'll be there." });
+    // Gmail returns newest first: Chitra (minute 9) listed before Asha (minute 2)
+    await processInboxBatch([m("chitra", 9, "c"), m("bilal", 5, "b"), m("asha", 2, "a")]);
+    const after = (await store.get("EV-ORD"))!;
+    const ts = Object.fromEntries(after.guests.map((g) => [g.guestId, g.confirmedAt]));
+    expect(ts.A1! < ts.A2! && ts.A2! < ts.A3!).toBe(true); // arrival order preserved
+    expect(ts.A1).toBe(at(2));
+    // a reply that Gmail received at minute 30 (inside the 60-minute window) but is only read now is still applied
+    const late = (await store.get("EV-ORD"))!; late.guests[0].status = "AWAITING_RESPONSE"; late.guests[0].confirmedAt = null; await store.save(late);
+    const r = await processInboxBatch([m("asha", 30, "a2")]);
+    expect(r.outcomes[0].outcome).toBe("PROCESSED");
+  });
+
   it("records bounce notices against the outbound email", async () => {
     await createEvent(upload(template, "t.xlsx", { start: "true" }));
     const store = await (await import("@/lib/database/store")).getStore();
@@ -240,7 +261,7 @@ describe("inbound Gmail replies & cron", () => {
     s.mode = "LIVE";
     s.outbound[0].status = "sent";
     await store.save(s);
-    const r = await processInboxBatch([{ uid: "9", messageId: "<b@x>", from: "Mail Delivery Subsystem <mailer-daemon@googlemail.com>", to: ["events.team@gmail.com"], subject: "Delivery Status Notification (Failure)", text: "Your message wasn't delivered to neha.joshi@example.com" }]);
+    const r = await processInboxBatch([{ uid: "9", receivedAt: new Date().toISOString(), messageId: "<b@x>", from: "Mail Delivery Subsystem <mailer-daemon@googlemail.com>", to: ["events.team@gmail.com"], subject: "Delivery Status Notification (Failure)", text: "Your message wasn't delivered to neha.joshi@example.com" }]);
     expect(r.outcomes[0].outcome).toBe("BOUNCE_RECORDED");
     expect((await store.get("EV-01"))!.outbound[0].status).toBe("bounced");
   });

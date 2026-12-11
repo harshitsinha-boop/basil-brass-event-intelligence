@@ -300,7 +300,7 @@ export async function processInboundEmail(email: InboundEmail): Promise<InboundO
   }
   if (!match) return { outcome: "UNKNOWN_EVENT" };
   const message = stripQuotedReply(text) || text;
-  const { result } = await submitReply(match.config.eventId, { from, guestId: tokenGuest, subject: email.subject, message, externalId: email.messageId ?? undefined });
+  const { result } = await submitReply(match.config.eventId, { from, guestId: tokenGuest, subject: email.subject, message, externalId: email.messageId ?? undefined, receivedAt: email.receivedAt });
   return { outcome: result.code, eventId: match.config.eventId };
 }
 
@@ -308,7 +308,7 @@ export async function processInboundEmail(email: InboundEmail): Promise<InboundO
 export async function processInboxBatch(emails: (InboundEmail & { uid: string })[]): Promise<{ done: string[]; outcomes: InboundOutcome[] }> {
   const done: string[] = [];
   const outcomes: InboundOutcome[] = [];
-  for (const e of emails) {
+  for (const e of [...emails].sort((a, b) => a.receivedAt.localeCompare(b.receivedAt))) {
     try {
       outcomes.push(await processInboundEmail(e));
       done.push(e.uid); // one bad email never blocks the rest; failures stay unread and are retried next poll

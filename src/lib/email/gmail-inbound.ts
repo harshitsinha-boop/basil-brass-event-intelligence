@@ -4,6 +4,8 @@ import { fromB64url, gmailFetch } from "./gmail-api";
 import { extractEventIdFromSubject, isBounce, parseReplyToken } from "./inbound";
 
 export interface InboundEmail {
+  /** When Gmail actually received the message (internalDate). Used for the RSVP-window check and reply ordering — never the processing time. */
+  receivedAt: string;
   messageId: string | null;
   from: string;
   to: string[];
@@ -26,7 +28,7 @@ export interface InboxHandle {
 /** Ids of unread messages already judged irrelevant (newsletters, our own copies). Warm serverless instances reuse this. */
 const irrelevant = new Set<string>();
 
-interface MsgMeta { id: string; payload?: { headers?: { name: string; value: string }[] } }
+interface MsgMeta { id: string; internalDate?: string; payload?: { headers?: { name: string; value: string }[] } }
 const header = (m: MsgMeta, n: string) => m.payload?.headers?.find((h) => h.name.toLowerCase() === n)?.value ?? "";
 const addrs = (v: string) => (v.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) ?? []).map((x) => x.toLowerCase());
 
@@ -50,11 +52,12 @@ export async function openInbox(): Promise<InboxHandle> {
         }
         const full = await gmailFetch<{ raw: string }>(`messages/${id}?format=raw`);
         const p = await simpleParser(fromB64url(full.raw));
-        return { uid: id, messageId: p.messageId ?? null, from: head.from, to: head.to, subject: head.subject, text: p.text ?? "", html: typeof p.html === "string" ? p.html : undefined };
+        return { uid: id, receivedAt: new Date(Number(meta.internalDate) || Date.now()).toISOString(), messageId: p.messageId ?? null, from: head.from, to: head.to, subject: head.subject, text: p.text ?? "", html: typeof p.html === "string" ? p.html : undefined };
       }),
     );
     for (const m of batch) if (m) emails.push(m);
   }
+  emails.sort((a, b) => a.receivedAt.localeCompare(b.receivedAt)); // oldest first: Gmail lists newest first, which would invert 'reply order'
   return {
     emails,
     async markSeen(ids) {
