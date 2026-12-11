@@ -107,9 +107,9 @@ export default function CommandCentre() {
               const S = SEVERITY[a.severity];
               return (
                 <li key={i}>
-                  <a href={`/events/${encodeURIComponent(a.eventId)}`} className="focus-ring flex items-start gap-3 rounded-xl border border-line bg-surface-2 p-3 transition-colors hover:bg-elevated">
+                  <a href={a.kind === "gmail" ? "/settings" : `/events/${encodeURIComponent(a.eventId)}`} className="focus-ring flex items-start gap-3 rounded-xl border border-line bg-surface-2 p-3 transition-colors hover:bg-elevated">
                     <S.Icon className={`mt-0.5 size-4 shrink-0 ${a.severity === "high" ? "text-danger" : a.severity === "medium" ? "text-warning" : "text-muted"}`} aria-hidden />
-                    <div className="min-w-0 text-[13.5px] leading-snug"><span className="font-mono text-[11px] text-muted">{a.eventId}</span><div>{a.message}</div></div>
+                    <div className="min-w-0 text-[13.5px] leading-snug"><span className="font-mono text-[11px] text-muted">{a.kind === "gmail" ? "Gmail" : a.eventId}</span><div>{a.message}</div></div>
                   </a>
                 </li>
               );

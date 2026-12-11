@@ -11,7 +11,8 @@ import {
 } from "../engine/workflow";
 import { parseWorkbookBuffer, rawRosterFromJson, WorkbookFormatError } from "../excel/parser";
 import { describeIssues, validateRoster, type RawRoster, type ValidationResult } from "../excel/workbook-validator";
-import { attentionItems, currentAllocation, dietaryOverview, eventMetrics, financialImpact, riskScore } from "../analytics/metrics";
+import { checkGmailHealth } from "../email/gmail-api";
+import { attentionItems, type AttentionItem, currentAllocation, dietaryOverview, eventMetrics, financialImpact, riskScore } from "../analytics/metrics";
 import { buildFinalReport } from "../engine/report";
 import type { EventState, Mode } from "../types";
 
@@ -230,9 +231,11 @@ export function toSummary(s: EventState) {
 
 export async function portfolio() {
   const all = await listEvents();
+  const gmail = await checkGmailHealth();
+  const alerts: AttentionItem[] = getConfig().gmail.configured && !gmail.ok ? [{ eventId: "—", severity: "high", kind: "gmail", message: gmail.message }] : [];
   return {
     events: all.map(toSummary),
-    attention: attentionItems(all),
+    attention: [...alerts, ...attentionItems(all)],
     financial: financialImpact(all),
     totals: {
       activeEvents: all.filter((e) => e.status === "RUNNING").length,

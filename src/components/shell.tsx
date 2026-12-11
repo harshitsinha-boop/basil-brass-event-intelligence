@@ -53,8 +53,15 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 export function ModePill() {
-  const { data } = useApi<{ liveReady: boolean }>("/api/config");
+  const { data } = useApi<{ liveReady: boolean; integrations?: { key: string; configured: boolean }[]; gmailHealth?: { ok: boolean; message: string } }>("/api/config");
   const live = !!data?.liveReady;
+  const gmailBroken = !!data?.integrations?.find((i) => i.key === "gmail")?.configured && data?.gmailHealth?.ok === false;
+  if (gmailBroken)
+    return (
+      <Tip text={data?.gmailHealth?.message ?? "Gmail authorization problem."}>
+        <Badge tone="danger" className="px-2.5 py-1 text-[11px] tracking-wider"><span className="size-1.5 rounded-full bg-danger" />GMAIL RECONNECT NEEDED</Badge>
+      </Tip>
+    );
   return (
     <Tip text={live ? "All live integrations are configured. New events can use LIVE mode." : "LIVE mode needs Gemini, Gmail and Supabase keys. Until then everything runs in SIMULATION: no real emails are sent."}>
       <Badge tone={live ? "success" : "accent"} className="px-2.5 py-1 text-[11px] tracking-wider">

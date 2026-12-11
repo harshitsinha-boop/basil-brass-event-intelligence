@@ -4,6 +4,7 @@ import { buildFinalReport } from "./report";
 import { CONFIDENCE_FLOOR, ClassifierUnavailable, type ClassifyOutcome } from "../ai/gemini";
 import * as T from "../email/templates";
 import { assertRecipientAllowed, replyToAddress, type Mailer } from "../email/email-service";
+import { isAuthFailure } from "../email/gmail-api";
 import type { ValidRoster } from "../excel/workbook-validator";
 import type {
   AuditEntry, Classification, EventState, Guest, InboundMessage, InboundProcessing, MessageKind, Mode, OutboundMessage, ScheduledJob,
@@ -128,6 +129,8 @@ export async function dispatchInvitations(state: EventState, deps: Deps, at: str
   let sent = 0;
   for (const g of state.guests) {
     if (g.status !== "INVITED" || sent >= limit) continue;
+    const prior = state.outbound.find((m) => m.idempotencyKey === `${state.config.eventId}:invite:${g.guestId}`);
+    if (prior && prior.status === "failed" && prior.attempts >= 3 && !isAuthFailure(prior.error)) continue; // permanent failure (e.g. bad address): stop hammering, surface it
     try {
       const m = await sendOnce(state, deps, { kind: "INVITATION", guest: g, to: g.email, rendered: T.invitation(state.config, g), key: `${state.config.eventId}:invite:${g.guestId}`, at });
       sent++;
@@ -380,7 +383,9 @@ export async function tick(state: EventState, deps: Deps, wall: Date = new Date(
 }
 
 async function retryFailedEmails(state: EventState, deps: Deps, at: string) {
-  for (const m of state.outbound.filter((x) => x.status === "failed" && x.attempts < 3 && x.kind !== "FINAL_REPORT")) {
+  // Ordinary failures are retried 3 times. Authorization failures (expired/revoked Gmail grant) are retried every tick until the host reconnects,
+  // so queued invitations/reports are never abandoned just because the token was down for a few minutes.
+  for (const m of state.outbound.filter((x) => x.status === "failed" && (x.attempts < 3 || (isAuthFailure(x.error) && x.attempts < 5000)))) {
     const g = state.guests.find((x) => x.guestId === m.guestId) ?? null;
     if (g && !isContactable(g)) continue;
     await sendOnce(state, deps, { kind: m.kind, guest: g, to: m.to, rendered: { subject: m.subject, text: m.text, html: m.html }, key: m.idempotencyKey, at });

@@ -140,10 +140,18 @@ How it behaves
 * Limits: ~500 recipients/day on free Gmail, ~2,000 on Workspace.
 * If the refresh token is revoked or the admin blocks the app, sends fail visibly with a pointer to `npm run gmail:auth`.
 
+### Gmail token lifetime (the "7 days in Testing" problem)
+Google expires refresh tokens after **7 days only when the OAuth consent screen is External and in "Testing"**. Use one of these instead:
+* **Internal** (Google Workspace project inside your organisation): no expiry and no verification. This is what the live deployment uses.
+* **External → In production**: no 7-day expiry (an unverified production app shows a warning screen but works).
+
+Tokens can still be revoked (password change, access removed at myaccount.google.com/permissions, admin policy) or go unused for 6 months. The app handles that: Settings shows "Authorization verified" or a red reconnect message, a **GMAIL RECONNECT NEEDED** pill appears, the Command Centre lists it as a high-priority alert, queued emails keep retrying and go out by themselves after you run `npm run gmail:auth` and update `GMAIL_REFRESH_TOKEN`. Covered by `tests/unit/gmail-expiry.test.ts`.
+
 ## Scheduler (reminders and window closure)
 Reminder and closure jobs are persisted. In Live mode something must call the tick:
 
 * `GET/POST /api/cron/tick` with `Authorization: Bearer $CRON_SECRET` — reads the Gmail inbox, then runs due jobs. Idempotent, safe to call every minute.
+* **Production scheduler: Supabase `pg_cron`** calls the endpoint every minute (job `bb-tick`) with a token derived from the Supabase key (`sha256(SERVICE_ROLE_KEY + ':bb-cron-v1')`), so no extra secret exists. GitHub scheduled workflows are *not* reliable for this: on a quiet repo they fire only every few hours.
 * `vercel.json` ships a **daily** cron (the maximum on Vercel Hobby). For minute-level accuracy use Vercel Pro (`* * * * *`), or point an external scheduler (GitHub Actions, cron-job.org, Supabase `pg_cron` + `pg_net`) at the endpoint every minute.
 * Safety net: any read of a Live event, and any inbound reply, first runs due jobs (“lazy catch-up”, which also polls the inbox at most every 20 s), so a late tick delays but never loses a reminder or closure.
 

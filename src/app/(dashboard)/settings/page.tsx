@@ -6,7 +6,7 @@ import { Badge, Button, Card, CardHeader, Skeleton, useToast } from "@/component
 import { apiCall, useApi } from "@/lib/client/api";
 import type { IntegrationStatus } from "@/lib/config/env";
 
-interface Cfg { integrations: IntegrationStatus[]; liveReady: boolean; store: string; geminiModel: string; features: Record<string, boolean>; sender: string | null; tickUrl: string }
+interface Cfg { gmailHealth?: { ok: boolean; message: string; checkedAt: string }; integrations: IntegrationStatus[]; liveReady: boolean; store: string; geminiModel: string; features: Record<string, boolean>; sender: string | null; tickUrl: string }
 const FEATURES: [string, string, string][] = [
   ["simulation", "Simulation mode", "Virtual inbox, accelerated clock, sample guests. Always available."],
   ["aiInterpretation", "Gemini reply interpretation", "Without a key, simulation uses a deterministic interpreter; LIVE is disabled."],
@@ -40,7 +40,8 @@ export default function SettingsPage() {
                     <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2 text-[14px] font-medium">{i.label}<Badge tone={i.required === "essential" ? "accent" : "neutral"}>{i.required}</Badge></div>
                       <p className="mt-0.5 text-[12.5px] text-muted">{i.affects}</p>
                       {i.note && i.configured && <p className="mt-0.5 text-[12px] text-muted">{i.note}</p>}
-                      {!i.configured && <p className="mt-1 font-mono text-[11.5px] text-warning">Missing: {i.missing.join(", ")}</p>}</div>
+                      {!i.configured && <p className="mt-1 font-mono text-[11.5px] text-warning">Missing: {i.missing.join(", ")}</p>}
+                      {i.key === "gmail" && i.configured && data.gmailHealth && <p className={`mt-1 text-[12px] ${data.gmailHealth.ok ? "text-success" : "text-danger"}`} data-testid="gmail-health">{data.gmailHealth.ok ? "✓ Authorization verified just now." : data.gmailHealth.message}</p>}</div>
                     <Badge tone={i.configured ? "success" : "neutral"}>{i.configured ? "Configured" : "Not set"}</Badge>
                   </li>
                 ))}

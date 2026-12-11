@@ -59,3 +59,30 @@ export async function gmailFetch<T = unknown>(path: string, init: { method?: str
 
 export const b64url = (b: Buffer) => b.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 export const fromB64url = (s: string) => Buffer.from(s.replace(/-/g, "+").replace(/_/g, "/"), "base64");
+
+export interface GmailHealth { ok: boolean; checkedAt: string; reason?: "not_configured" | "authorization_expired" | "unreachable"; message: string }
+let healthCache: { at: number; value: GmailHealth } | null = null;
+export const __resetGmailHealthForTests = () => { healthCache = null; };
+
+/** True when an error means the OAuth grant itself is dead (expired in Testing mode, revoked, password changed) rather than a blip. */
+export const isAuthFailure = (message: string | null | undefined) => /OAuth credentials|invalid_grant|reconnect|gmail:auth|Gmail is not configured|401/i.test(message ?? "");
+
+/** Cheap, cached verification that the Gmail grant works (refresh token → access token → profile). Never throws. */
+export async function checkGmailHealth(force = false): Promise<GmailHealth> {
+  const now = Date.now();
+  if (!getConfig().gmail.configured) return { ok: false, checkedAt: new Date(now).toISOString(), reason: "not_configured", message: "Gmail is not configured." };
+  if (!force && healthCache && now - healthCache.at < (healthCache.value.ok ? 5 * 60_000 : 60_000)) return healthCache.value;
+  let value: GmailHealth;
+  try {
+    await getAccessToken(true);
+    await gmailFetch("profile");
+    value = { ok: true, checkedAt: new Date(now).toISOString(), message: "Gmail authorization is valid." };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    value = isAuthFailure(msg) || (e instanceof GmailApiError && (e.status === 400 || e.status === 401 || e.status === 403))
+      ? { ok: false, checkedAt: new Date(now).toISOString(), reason: "authorization_expired", message: "Gmail authorization has expired or was revoked. Emails can't be sent or read until you reconnect (npm run gmail:auth, then update GMAIL_REFRESH_TOKEN)." }
+      : { ok: false, checkedAt: new Date(now).toISOString(), reason: "unreachable", message: `Gmail could not be reached right now (${msg.slice(0, 100)}). Will retry automatically.` };
+  }
+  healthCache = { at: now, value };
+  return value;
+}

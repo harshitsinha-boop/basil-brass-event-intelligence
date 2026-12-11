@@ -11,9 +11,10 @@ export const at = (min: number) => new Date(Date.parse(T0) + min * 60_000).toISO
 export class RecordingMailer implements Mailer {
   sent: SendRequest[] = [];
   failFor: (r: SendRequest) => boolean = () => false;
+  errorText = "simulated provider outage";
   async send(req: SendRequest): Promise<SendResult> {
     this.sent.push(req);
-    if (this.failFor(req)) return { status: "failed", error: "simulated provider outage" };
+    if (this.failFor(req)) return { status: "failed", error: this.errorText };
     return { status: "simulated", providerId: `p_${this.sent.length}` };
   }
   subjects() { return this.sent.map((s) => s.subject); }
